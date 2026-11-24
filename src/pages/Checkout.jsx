@@ -1,48 +1,82 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import PageHero from '../components/ui/PageHero'
+import SmartImage from '../components/ui/SmartImage'
 import { useCart } from '../context/CartContext'
 import { formatPrice } from '../lib/useAsync'
+import { shippingFor } from '../lib/shop'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { createOrder } from '../services/orderService'
 
-// Phase 2: front-end only. Phase 5 will create an `orders` row in Supabase here.
+// Orders are saved through orderService (localStorage now, Supabase later) and appear in the admin panel.
 export default function Checkout() {
   const { items, subtotal, clear } = useCart()
   const navigate = useNavigate()
+  const [placing, setPlacing] = useState(false)
+  const [error, setError] = useState('')
   const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', city: '', payment: 'cod' })
-  const shipping = subtotal >= 100 ? 0 : 8
+  const shipping = shippingFor(subtotal)
+  useDocumentTitle('Checkout')
 
-  if (!items.length) return <div className="container page center"><h1>Nothing to checkout</h1><Link to="/shop" className="btn">Shop</Link></div>
+  if (!items.length) {
+    return (
+      <>
+        <PageHero title="Checkout" crumbs={[{ label: 'Checkout' }]} />
+        <div className="container section empty"><p>Nothing to checkout yet.</p><Link to="/shop" className="btn">Shop perfumes</Link></div>
+      </>
+    )
+  }
 
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault()
-    const order = { id: `SL-${Date.now().toString().slice(-6)}`, items, total: subtotal + shipping, customer: form }
-    clear()
-    navigate('/order-confirmation', { state: { order } })
+    setPlacing(true)
+    setError('')
+    try {
+      const order = await createOrder({ items, customer: form, payment: form.payment, subtotal, shipping, total: subtotal + shipping })
+      clear()
+      navigate('/order-confirmation', { state: { order } })
+    } catch (err) {
+      setError(err.message)
+      setPlacing(false)
+    }
   }
 
   return (
-    <div className="container page">
-      <h1>Checkout</h1>
-      <form className="split split--top split--wide-left" onSubmit={onSubmit}>
-        <div className="form">
-          <h3>Shipping details</h3>
-          <input name="name" placeholder="Full name" required value={form.name} onChange={onChange} />
-          <input name="email" type="email" placeholder="Email" required value={form.email} onChange={onChange} />
-          <input name="phone" placeholder="Phone" required value={form.phone} onChange={onChange} />
-          <input name="address" placeholder="Address" required value={form.address} onChange={onChange} />
-          <input name="city" placeholder="City" required value={form.city} onChange={onChange} />
-          <h3>Payment</h3>
-          <label><input type="radio" name="payment" value="cod" checked={form.payment === 'cod'} onChange={onChange} /> Cash on delivery</label>
-          <label><input type="radio" name="payment" value="card" checked={form.payment === 'card'} onChange={onChange} /> Card (coming soon)</label>
-        </div>
-        <aside className="summary">
-          <h3>Your order</h3>
-          {items.map((i) => <p key={i.id} className="summary__row"><span>{i.name} × {i.qty}</span><span>{formatPrice(i.price * i.qty)}</span></p>)}
-          <p className="summary__row"><span>Shipping</span><span>{shipping ? formatPrice(shipping) : 'Free'}</span></p>
-          <p className="summary__row summary__total"><span>Total</span><span>{formatPrice(subtotal + shipping)}</span></p>
-          <button className="btn btn--block" type="submit">Place order</button>
-        </aside>
-      </form>
-    </div>
+    <>
+      <PageHero title="Checkout" crumbs={[{ label: 'Bag', to: '/bag' }, { label: 'Checkout' }]} />
+      <div className="container section section--tight">
+        <form className="split split--top split--wide-left" onSubmit={onSubmit}>
+          <div className="form">
+            <h3>Shipping details</h3>
+            <div className="form__row">
+              <label className="field"><span>Full name</span><input name="name" autoComplete="name" required value={form.name} onChange={onChange} /></label>
+              <label className="field"><span>Phone</span><input name="phone" type="tel" autoComplete="tel" required value={form.phone} onChange={onChange} /></label>
+            </div>
+            <label className="field"><span>Email</span><input name="email" type="email" autoComplete="email" required value={form.email} onChange={onChange} /></label>
+            <label className="field"><span>Address</span><input name="address" autoComplete="street-address" required value={form.address} onChange={onChange} /></label>
+            <label className="field"><span>City</span><input name="city" autoComplete="address-level2" required value={form.city} onChange={onChange} /></label>
+            <h3>Payment</h3>
+            <label className={`radio ${form.payment === 'cod' ? 'is-active' : ''}`}><input type="radio" name="payment" value="cod" checked={form.payment === 'cod'} onChange={onChange} /> Cash on delivery</label>
+            <label className={`radio ${form.payment === 'card' ? 'is-active' : ''}`}><input type="radio" name="payment" value="card" checked={form.payment === 'card'} onChange={onChange} /> Card <span className="muted small">(coming soon)</span></label>
+          </div>
+          <aside className="summary">
+            <h3>Your order</h3>
+            {items.map((i) => (
+              <div key={i.id} className="summary__item">
+                <div className="summary__thumb"><SmartImage src={i.image} alt="" ratio="1 / 1" /><span>{i.qty}</span></div>
+                <span className="summary__name">{i.name}<small>{i.size}</small>{i.details && <small>{i.details}</small>}</span>
+                <span>{formatPrice(i.price * i.qty)}</span>
+              </div>
+            ))}
+            <p className="summary__row"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></p>
+            <p className="summary__row"><span>Shipping</span><span>{shipping ? formatPrice(shipping) : 'Free'}</span></p>
+            <p className="summary__row summary__total"><span>Total</span><span>{formatPrice(subtotal + shipping)}</span></p>
+            {error && <p className="form__error" role="alert">{error}</p>}
+            <button className="btn btn--block" type="submit" disabled={placing}>{placing ? 'Placing order…' : 'Place order'}</button>
+          </aside>
+        </form>
+      </div>
+    </>
   )
 }

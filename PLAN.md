@@ -1,4 +1,4 @@
-# Shah Legacy — Perfume Website: Project Plan
+# Shahs Legacy — Perfume Website: Project Plan
 
 Stack: **React (JavaScript) + Vite + React Router**, plain CSS with design tokens.
 Backend (later): **Supabase** (Postgres, Auth, Storage, RLS).
@@ -54,7 +54,7 @@ Design reference: Figma "Bliss Fragrance – Perfume Store Website UI Kit" (ligh
   - `orders` (id, user_id, status, total, shipping_address jsonb, payment_method, created_at)
   - `order_items` (order_id, product_id, qty, unit_price)
   - `wishlists` (user_id, product_id)
-  - `addresses`, `contact_messages`, `reviews` (optional)
+  - `addresses`, `reviews` (optional)
 - Storage bucket `product-images` (public read, admin write).
 - RLS: customers read active products and their own orders, wishlist and addresses. Admins (`profiles.role = 'admin'`) have full access.
 
@@ -62,10 +62,10 @@ Design reference: Figma "Bliss Fragrance – Perfume Store Website UI Kit" (ligh
 - Supabase Auth (sign up / in / out, password reset), protected `/account`.
 - Account: profile edit, order history, saved addresses.
 - Checkout writes `orders` and `order_items`. Wishlist and cart sync for logged-in users.
-- Contact form writes to `contact_messages`. Product reviews (optional).
+- Product reviews (optional).
 
 ### Phase 6 — Admin panel (`/admin/*`, role-guarded)
-- Dashboard (sales, orders, low stock), products CRUD with image upload, scent families, orders (view and change status), customers, contact messages.
+- Dashboard (sales, orders, low stock), products CRUD with image upload, scent families, orders (view and change status), customers.
 
 ### Phase 7 — Launch
 - Payments (Stripe or local gateway), order emails (Supabase Edge Function), analytics, tests (Vitest and Playwright smoke), deploy to Vercel/Netlify with env vars.

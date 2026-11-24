@@ -4,11 +4,17 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { CartProvider } from './context/CartContext'
 import { WishlistProvider } from './context/WishlistContext'
-import './index.css'
+import './styles/base.css'
+import './styles/layout.css'
+import './styles/components.css'
+import './styles/pages.css'
+import './styles/responsive.css'
+import './styles/custom.css'
+import './styles/radius.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <CartProvider>
         <WishlistProvider>
           <App />

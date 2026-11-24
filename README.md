@@ -1,4 +1,4 @@
-# Shah Legacy — Perfume Website
+# Shahs Legacy — Perfume Website
 
 React (JavaScript) + Vite + React Router. See [PLAN.md](./PLAN.md) for the roadmap.
 

@@ -1,0 +1,71 @@
+/* ---------- Product detail ---------- */
+.gallery { display: grid; grid-template-columns: 84px 1fr; gap: 1rem; position: sticky; top: 96px; align-items: start; }
+.gallery__main { grid-column: 2; grid-row: 1; position: relative; overflow: hidden; background: var(--cream); cursor: zoom-in; }
+.gallery__main .smart-image { transition: opacity .6s ease, transform .25s ease-out; }
+.gallery__thumbs { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: .8rem; }
+.gallery__thumbs button { padding: 0; border: 1px solid transparent; background: none; opacity: .65; transition: opacity .3s, border-color .3s; }
+.gallery__thumbs button.is-active, .gallery__thumbs button:hover { opacity: 1; border-color: var(--gold); }
+.detail__rating { display: flex; align-items: center; gap: .7rem; font-size: .8rem; color: var(--ink-soft); margin-bottom: 1rem; }
+.detail__desc { color: var(--ink-soft); font-size: 1rem; margin-block: 1.2rem 1.6rem; }
+.pyramid { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); background: var(--white); margin-bottom: 1.8rem; }
+.pyramid div { padding: 1rem; text-align: center; display: flex; flex-direction: column; gap: .2rem; }
+.pyramid div + div { border-left: 1px solid var(--line); }
+.pyramid span { font-size: .62rem; letter-spacing: .22em; text-transform: uppercase; color: var(--gold-dark); }
+.pyramid strong { font-family: var(--font-serif); font-weight: 500; font-size: 1.05rem; }
+.detail__actions { display: flex; gap: .8rem; align-items: stretch; flex-wrap: wrap; }
+.detail__add { flex: 1; min-width: 180px; }
+.detail__add.is-added { background: #3f6b4a; border-color: #3f6b4a; }
+.detail__perks { display: flex; flex-wrap: wrap; gap: .8rem 1.6rem; margin-top: 1.6rem; font-size: .78rem; color: var(--ink-soft); }
+.detail__perks li { display: flex; align-items: center; gap: .5rem; }
+.detail__perks .icon { color: var(--gold); }
+.sticky-buy { display: none; }
+
+/* ---------- Bag / checkout ---------- */
+.line { display: grid; grid-template-columns: 96px 1fr auto 90px; gap: 1.4rem; align-items: center; padding-block: 1.4rem; border-bottom: 1px solid var(--line); }
+.line__name { font-family: var(--font-serif); font-size: 1.2rem; }
+.line__info p { margin: .2rem 0 .4rem; }
+.line__total { text-align: right; }
+.summary { background: var(--white); border: 1px solid var(--line); padding: 2rem; border-radius: var(--radius); position: sticky; top: 96px; }
+.summary__row { display: flex; justify-content: space-between; margin: .7rem 0; }
+.summary__total { font-weight: 600; font-size: 1.1rem; border-top: 1px solid var(--line); padding-top: 1rem; margin-top: 1rem; }
+.summary__note { margin: 1rem 0 0; display: flex; justify-content: center; align-items: center; gap: .4rem; }
+.summary__item { display: grid; grid-template-columns: 56px 1fr auto; gap: .9rem; align-items: center; padding-block: .6rem; font-size: .9rem; }
+.summary__name small { display: block; color: var(--ink-soft); font-size: .75rem; }
+.summary__thumb { position: relative; }
+.summary__thumb span { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 6px; background: var(--ink); color: var(--white); font-size: .65rem; display: grid; place-items: center; }
+.confirm { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .4rem; padding-block: clamp(4rem, 9vw, 7rem); }
+.confirm .btn { margin-top: 1.5rem; }
+.confirm__check { width: 84px; height: 84px; margin-bottom: 1rem; stroke: var(--gold); stroke-width: 2; }
+.confirm__check rect { stroke-dasharray: 190; stroke-dashoffset: 190; animation: draw .8s var(--ease) forwards; }
+.confirm__check path { stroke-dasharray: 50; stroke-dashoffset: 50; stroke-linecap: round; stroke-linejoin: round; animation: draw .6s .6s var(--ease) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.notfound__num { font-family: var(--font-serif); font-size: clamp(6rem, 20vw, 11rem); line-height: 1; color: var(--gold); margin: 0; opacity: .85; }
+.confirm-card { text-align: center; display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 3rem 2rem; }
+.confirm-card .icon { color: var(--gold); }
+
+/* ---------- About / contact / auth ---------- */
+.banner { position: relative; min-height: clamp(340px, 52vh, 520px); display: grid; place-items: center; overflow: hidden; color: var(--white); background: var(--cream-2); }
+.banner::after { content: ''; position: absolute; inset: 0; background: rgba(20, 12, 4, .32); }
+.banner .smart-image { animation: kenburns 12s ease-out both; }
+.banner__text { position: relative; z-index: 2; text-align: center; padding: 2rem 1.5rem; }
+.banner__text h1 { text-shadow: 0 2px 20px rgba(0, 0, 0, .35); margin: 0; }
+.stats { background: var(--ink); color: var(--white); }
+.stats__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; padding-block: 3.2rem; text-align: center; }
+.stats strong { display: block; font-family: var(--font-serif); font-size: clamp(2rem, 4.5vw, 3.2rem); font-weight: 500; color: #e4c99a; line-height: 1.1; }
+.stats span { font-size: .68rem; letter-spacing: .22em; text-transform: uppercase; color: #bfb29b; }
+.value { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; }
+.value .icon { color: var(--gold); margin-bottom: .6rem; }
+.value p { margin-bottom: .6rem; }
+.pair { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: clamp(1rem, 3vw, 2.5rem); align-items: center; }
+.pair__quote { text-align: center; display: flex; flex-direction: column; align-items: center; }
+.quote { font-family: var(--font-serif); font-size: clamp(1.4rem, 2.4vw, 2rem); line-height: 1.35; font-style: italic; margin-bottom: 1.2rem; }
+.contact__list { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem 1.2rem; margin-bottom: 2rem; }
+.contact__list li { display: flex; gap: .9rem; align-items: flex-start; color: var(--gold-dark); }
+.contact__list span { display: block; font-size: .64rem; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); }
+.contact__list strong { font-weight: 500; color: var(--ink); font-size: .92rem; word-break: break-word; }
+.auth { display: grid; grid-template-columns: 1fr 1fr; min-height: calc(100vh - var(--header-h) - 36px); }
+.auth__media { position: relative; min-height: 420px; background: var(--cream); }
+.auth__panel { display: grid; place-items: center; padding: clamp(2rem, 6vw, 5rem) clamp(1.5rem, 5vw, 4rem); }
+.auth__form { width: min(420px, 100%); }
+.auth__form h1 { margin-bottom: .2em; }
+.auth__form .btn--block { margin-top: .4rem; }

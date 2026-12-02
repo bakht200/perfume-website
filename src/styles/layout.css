@@ -17,10 +17,11 @@
 .logo__legacy::before { margin-right: -.2rem; }
 .logo__tag {
   font-family: var(--font-sans); font-weight: 500; text-transform: uppercase;
-  font-size: .6rem; letter-spacing: .52em; margin-right: -.52em; margin-top: .55rem; color: var(--gold);
+  font-size: .6rem; letter-spacing: .52em; margin-right: -.52em; margin-top: .55rem; color: var(--gold-text);
   transition: font-size .35s var(--ease), margin .35s;
 }
 .logo--light .logo__name, .logo--light .logo__legacy { color: var(--white); }
+.logo--light .logo__tag { color: #e4c99a; }
 .logo--sm .logo__name { font-size: 1.45rem; }
 .logo--sm .logo__legacy { font-size: .58rem; gap: .4rem; margin-top: .2rem; }
 .logo--sm .logo__legacy::before, .logo--sm .logo__legacy::after { width: .8rem; }

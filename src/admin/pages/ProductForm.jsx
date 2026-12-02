@@ -8,7 +8,7 @@ import { adminGetProduct, getScentFamilies, saveProduct } from '../../services/p
 import { asset } from '../../lib/asset'
 import { PageHead, Skeleton } from '../ui'
 
-const blank = { name: '', category: 'women', scent: 'floral', price: '', size: '100ml', stock: 20, badge: '', image: '', description: '', notes: ['', '', ''], isActive: true }
+const blank = { name: '', category: 'women', scent: 'floral', price: '', size: '100ml', stock: 20, badge: '', image: '', imageChanged: false, description: '', notes: ['', '', ''], isActive: true }
 
 export default function ProductForm() {
   const { id } = useParams()
@@ -35,6 +35,8 @@ function Editor({ initial, scents }) {
   const [drag, setDrag] = useState(false)
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  // Any new picture (upload, paste or removal) is flagged so the save step replaces the image.
+  const setImage = (v) => setForm((f) => ({ ...f, image: v, imageChanged: true }))
   const onChange = (e) => set(e.target.name, e.target.value)
   const setNote = (i, v) => set('notes', form.notes.map((n, idx) => (idx === i ? v : n)))
 
@@ -42,7 +44,7 @@ function Editor({ initial, scents }) {
     if (!file) return
     setError('')
     try {
-      set('image', await fileToDataUrl(file))
+      setImage(await fileToDataUrl(file))
     } catch (err) {
       setError(err.message)
     }
@@ -82,7 +84,7 @@ function Editor({ initial, scents }) {
             </label>
           </div>
           <div className="form__row">
-            <label className="field"><span>Price (USD) *</span><input name="price" type="number" min="0" step="0.01" required value={form.price} onChange={onChange} /></label>
+            <label className="field"><span>Price (PKR) *</span><input name="price" type="number" min="0" step="0.01" required value={form.price} onChange={onChange} /></label>
             <label className="field"><span>Size</span><input name="size" value={form.size} onChange={onChange} placeholder="100ml" /></label>
           </div>
           <div className="form__row">
@@ -114,9 +116,9 @@ function Editor({ initial, scents }) {
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { pickFile(e.target.files[0]); e.target.value = '' }} />
             <div className="a-drop__btns">
               <button type="button" className="btn btn--outline btn--small" onClick={() => fileRef.current.click()}><Icon name="upload" size={14} /> {form.image ? 'Replace image' : 'Upload image'}</button>
-              {form.image && <button type="button" className="link-btn small" onClick={() => set('image', '')}>Remove</button>}
+              {form.image && <button type="button" className="link-btn small" onClick={() => setImage('')}>Remove</button>}
             </div>
-            <label className="field"><span>…or paste an image URL</span><input value={form.image.startsWith('data:') ? '' : form.image} onChange={(e) => set('image', e.target.value)} placeholder="/images/products/… or https://" /></label>
+            <label className="field"><span>…or paste an image URL</span><input value={form.image.startsWith('data:') ? '' : form.image} onChange={(e) => setImage(e.target.value)} placeholder="/images/products/… or https://" /></label>
             <p className="muted small">Portrait images (3:4) look best. Uploads are compressed automatically.</p>
           </div>
 

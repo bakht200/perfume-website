@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import SmartImage from './SmartImage'
 import Icon from './Icon'
+import { features } from '../../lib/features'
 
 const slides = [
   {
@@ -40,7 +41,7 @@ const slides = [
     cta: { to: '/scents?family=oriental', label: 'Shop evening scents' },
     alt: { to: '/shop?category=men', label: 'Shop for him' },
   },
-  {
+  features.custom && {
     id: 'custom',
     image: '/images/hero/hero-4.jpg',
     position: '72% 35%',
@@ -52,7 +53,7 @@ const slides = [
     cta: { to: '/custom', label: 'Create your own' },
     alt: { to: '/custom?mode=request', label: 'Request a perfume' },
   },
-]
+].filter(Boolean)
 
 export default function HeroSlider() {
   const [index, setIndex] = useState(0)

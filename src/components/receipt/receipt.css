@@ -1,0 +1,83 @@
+/* Receipt / packing slip. Looks like paper on screen, prints clean on A4. */
+.rc { --rc-ink: #1b1713; --rc-soft: #6a6055; --rc-line: #e0d6c6; background: #fff; color: var(--rc-ink); width: min(780px, 100%); margin: 0 auto 1.6rem; padding: clamp(1.2rem, 4vw, 2.4rem); border: 1px solid var(--rc-line); border-radius: 6px; box-shadow: 0 18px 40px -28px rgba(60, 40, 10, .45); font-size: 13.5px; line-height: 1.55; }
+.rc h2, .rc h3 { font-family: var(--font-serif); margin: 0; font-weight: 500; }
+.rc p { margin: 0; }
+.rc dl { margin: 0; }
+.rc dd { margin: 0; }
+
+.rc__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding-bottom: 1rem; border-bottom: 2px solid var(--rc-ink); }
+.rc__brand { display: grid; line-height: 1.1; }
+.rc__name { font-family: var(--font-serif); font-size: 1.9rem; letter-spacing: .04em; text-transform: uppercase; }
+.rc__tag { font-size: .62rem; letter-spacing: .5em; text-transform: uppercase; color: var(--gold-text); margin-top: .35rem; }
+.rc__title { text-align: right; }
+.rc__title h2 { font-size: 1.5rem; }
+.rc__no { font-weight: 700; letter-spacing: .08em; font-size: 1.05rem; }
+
+.rc__meta { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; padding: 1.1rem 0; }
+.rc__meta h3 { font-family: var(--font-sans); font-size: .62rem; letter-spacing: .18em; text-transform: uppercase; color: var(--rc-soft); font-weight: 600; margin-bottom: .45rem; }
+.rc__meta dl div { display: grid; grid-template-columns: 92px 1fr; gap: .6rem; }
+.rc__meta dt { color: var(--rc-soft); }
+
+.rc__items { width: 100%; border-collapse: collapse; margin-top: .2rem; }
+.rc__items th { text-align: left; font-size: .62rem; letter-spacing: .16em; text-transform: uppercase; color: var(--rc-soft); font-weight: 600; padding: .55rem .5rem; border-bottom: 1px solid var(--rc-ink); }
+.rc__items td { padding: .65rem .5rem; border-bottom: 1px solid var(--rc-line); vertical-align: top; }
+.rc__items small { display: block; color: var(--rc-soft); font-size: .8em; }
+.rc__num { text-align: right !important; white-space: nowrap; }
+.rc__tick { text-align: center !important; width: 70px; }
+.rc__box { display: inline-block; width: 16px; height: 16px; border: 1.5px solid var(--rc-ink); border-radius: 3px; }
+
+.rc__totals { display: grid; grid-template-columns: 1fr minmax(220px, 280px); gap: 1.4rem; align-items: start; padding-top: 1rem; }
+.rc__totals dl { grid-column: 2; grid-row: 1; display: grid; gap: .35rem; }
+.rc__totals dl div { display: flex; justify-content: space-between; }
+.rc__grand { border-top: 1px solid var(--rc-ink); padding-top: .45rem; margin-top: .2rem; font-size: 1.15em; font-weight: 700; }
+.rc__pay { grid-column: 1; grid-row: 1; border: 2px solid var(--rc-ink); border-radius: 6px; padding: .7rem 1rem; display: grid; gap: .1rem; align-self: stretch; align-content: center; }
+.rc__pay span { font-size: .62rem; letter-spacing: .18em; text-transform: uppercase; color: var(--rc-soft); }
+.rc__pay strong { font-size: 1.25rem; }
+.rc__pay.is-paid { border-style: dashed; }
+
+.rc__sign { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: center; padding-top: 1.6rem; color: var(--rc-soft); }
+.rc__sign p { color: var(--rc-ink); font-weight: 600; }
+.rc__note { margin-top: 1rem; padding: .6rem .8rem; background: #faf6ef; border-radius: 6px; }
+.rc__foot { margin-top: 1.4rem; padding-top: .9rem; border-top: 1px solid var(--rc-line); text-align: center; color: var(--rc-soft); font-size: .92em; display: grid; gap: .3rem; }
+.rc__contact { font-size: .9em; }
+
+/* ---- Receipts page chrome (hidden when printing) ---- */
+.rcp__bar { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 1rem 1.2rem; margin-bottom: 1.4rem; }
+.rcp__bar .a-filters { margin: 0; }
+.rcp__opt { display: inline-flex; align-items: center; gap: .5rem; font-size: .84rem; color: var(--ink-soft); }
+.rcp__spacer { flex: 1; }
+.rcp__hint { font-size: .8rem; color: var(--ink-soft); margin: 0 0 1.2rem; }
+.rcp__printed { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; background: var(--cream); border: 1px dashed var(--gold); border-radius: var(--radius-lg); padding: .9rem 1.2rem; margin-bottom: 1.4rem; font-size: .9rem; }
+.rcp__printed p { margin: 0; }
+.rc-cut { display: none; }
+
+@media (max-width: 640px) {
+  .rc__meta { grid-template-columns: 1fr; }
+  .rc__totals { grid-template-columns: 1fr; }
+  .rc__totals dl, .rc__pay { grid-column: 1; grid-row: auto; }
+  .rc__head { flex-direction: column; }
+  .rc__title { text-align: left; }
+  .rc__items th:nth-child(2), .rc__items td:nth-child(2) { display: none; }
+}
+
+/* ---- Print ---- */
+@page { size: A4; margin: 12mm; }
+@media print {
+  .rc { box-shadow: none; border: 0; border-radius: 0; width: 100%; margin: 0; padding: 0; font-size: 11.5pt; }
+  .rc__pay, .rc__items tr, .rc__totals { break-inside: avoid; }
+  .rcp--pages .rc { break-after: page; }
+  .rcp--pages .rc:last-child { break-after: auto; }
+  /* compact mode: as many receipts per page as fit, separated by a cut line */
+  .rcp--compact .rc { break-inside: avoid; font-size: 9.5pt; line-height: 1.4; }
+  .rcp--compact .rc__head { padding-bottom: 2.5mm; }
+  .rcp--compact .rc__name { font-size: 1.45rem; }
+  .rcp--compact .rc__title h2 { font-size: 1.2rem; }
+  .rcp--compact .rc__meta { padding: 3mm 0; gap: 1rem; }
+  .rcp--compact .rc__items td { padding: 1.6mm .5rem; }
+  .rcp--compact .rc__totals { padding-top: 3mm; }
+  .rcp--compact .rc__pay { padding: 2mm 3mm; }
+  .rcp--compact .rc__pay strong { font-size: 1.1rem; }
+  .rcp--compact .rc__foot { margin-top: 3mm; padding-top: 2mm; gap: 0; }
+  .rcp--compact .rc-cut { display: block; border-top: 1px dashed #999; margin: 5mm 0; height: 0; }
+  .rcp--compact .rc-cut:last-child { display: none; }
+}

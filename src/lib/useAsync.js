@@ -19,4 +19,6 @@ export function useAsync(fn, deps) {
   return state
 }
 
-export const formatPrice = (n) => `$${n.toFixed(2)}`
+// Store currency is Pakistani Rupee (PKR). Whole rupees, decimals only when present.
+const rupees = new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+export const formatPrice = (n) => `PKR ${rupees.format(Number(n) || 0)}`

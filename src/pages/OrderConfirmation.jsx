@@ -22,7 +22,10 @@ export default function OrderConfirmation() {
       ) : (
         <p className="muted">Your order has been placed.</p>
       )}
-      <Link to="/shop" className="btn">Continue shopping</Link>
+      <div className="confirm__actions">
+        {order && <Link to={`/track-order?id=${encodeURIComponent(order.id)}`} className="btn btn--outline">Track this order</Link>}
+        <Link to="/shop" className="btn">Continue shopping</Link>
+      </div>
     </div>
   )
 }

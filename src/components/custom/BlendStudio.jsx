@@ -4,6 +4,7 @@ import SmartImage from '../ui/SmartImage'
 import Icon from '../ui/Icon'
 import { useCart } from '../../context/CartContext'
 import { formatPrice } from '../../lib/useAsync'
+import { FREE_SHIPPING_AT } from '../../lib/shop'
 import { quoteBlend } from '../../services/customService'
 
 const steps = ['Scent', 'Notes', 'Bottle', 'Personalise']
@@ -237,7 +238,7 @@ export default function BlendStudio({ options }) {
           {added && (
             <p className="studio__added" role="status"><Icon name="check" size={16} /> Added to your bag. <Link to="/bag">View bag</Link></p>
           )}
-          <p className="small muted studio__note">Blended to order in 3–5 days · Free shipping over $100</p>
+          <p className="small muted studio__note">Blended to order in 3–5 days · Free shipping over {formatPrice(FREE_SHIPPING_AT)}</p>
         </div>
       </aside>
 

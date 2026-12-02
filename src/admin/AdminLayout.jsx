@@ -5,19 +5,22 @@ import Logo from '../components/ui/Logo'
 import { useAsync } from '../lib/useAsync'
 import { useLockScroll } from '../lib/useLockScroll'
 import { useEscape } from '../lib/useEscape'
-import { adminLogout, getAdminCounts, getAdminSession } from '../services/adminService'
+import { features } from '../lib/features'
+import { getAdminCounts } from '../services/adminService'
+import { useAuth } from '../context/AuthContext'
 import './admin.css'
 
 const nav = [
   { to: '/admin', end: true, icon: 'grid', label: 'Dashboard' },
   { to: '/admin/orders', icon: 'bag', label: 'Orders', badge: 'orders' },
-  { to: '/admin/requests', icon: 'drop', label: 'Custom requests', badge: 'requests' },
+  features.custom && { to: '/admin/requests', icon: 'drop', label: 'Custom requests', badge: 'requests' },
   { to: '/admin/products', icon: 'box', label: 'Products' },
+  { to: '/admin/reports', icon: 'sparkle', label: 'Reports' },
   { to: '/admin/settings', icon: 'settings', label: 'Settings' },
-]
+].filter(Boolean)
 
 export default function AdminLayout() {
-  const session = getAdminSession()
+  const { loading: authLoading, user, isAdmin, signOut } = useAuth()
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -38,11 +41,23 @@ export default function AdminLayout() {
     return () => clearTimeout(t)
   }, [toast])
 
-  if (!session) return <Navigate to="/admin/login" replace />
+  if (authLoading) return <div className="a-login"><p className="muted">Loading…</p></div>
+  if (!user) return <Navigate to="/admin/login" replace />
+  if (!isAdmin) {
+    return (
+      <div className="a-login">
+        <div className="a-login__card form">
+          <h1>No admin access</h1>
+          <p className="muted">This account is not an admin. Ask the store owner to grant access.</p>
+          <button className="btn" type="button" onClick={async () => { await signOut(); navigate('/admin/login') }}>Sign out</button>
+        </div>
+      </div>
+    )
+  }
 
   const showToast = (message, type = 'ok') => setToast({ message, type, id: Date.now() })
-  const logout = () => {
-    adminLogout()
+  const logout = async () => {
+    await signOut()
     navigate('/admin/login')
   }
 
@@ -69,7 +84,7 @@ export default function AdminLayout() {
         <div className="a-side__foot">
           <NavLink to="/" className="a-nav"><Icon name="external" size={19} strokeWidth={1.4} /><span>View storefront</span></NavLink>
           <button type="button" className="a-nav" onClick={logout}><Icon name="logout" size={19} strokeWidth={1.4} /><span>Sign out</span></button>
-          <p className="a-side__user">{session.email}</p>
+          <p className="a-side__user">{user.email}</p>
         </div>
       </aside>
       {open && <button type="button" className="a-scrim" aria-label="Close menu" onClick={close} />}

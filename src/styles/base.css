@@ -7,6 +7,7 @@
   --ink-soft: #6a6055;
   --gold: #a98550;
   --gold-dark: #8a6a39;
+  --gold-text: #7a5c2e; /* small gold text: ≥ 4.5:1 on --bg, --cream and hero backgrounds */
   --line: #e8dfd2;
   --white: #ffffff;
   --radius: 12px;
@@ -66,7 +67,7 @@ main { min-height: 60vh; overflow-x: clip; }
 .muted { color: var(--ink-soft); }
 .small { font-size: .82rem; }
 .lead { font-size: 1.06rem; color: var(--ink-soft); }
-.eyebrow { text-transform: uppercase; letter-spacing: .3em; font-size: .68rem; font-weight: 500; color: var(--gold); margin: 0 0 1rem; }
+.eyebrow { text-transform: uppercase; letter-spacing: .3em; font-size: .68rem; font-weight: 500; color: var(--gold-text); margin: 0 0 1rem; }
 .eyebrow--light { color: #e4c99a; }
 
 .grid { display: grid; gap: 1.6rem; }

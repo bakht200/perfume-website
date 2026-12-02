@@ -45,6 +45,9 @@ Design reference: Figma "Bliss Fragrance – Perfume Store Website UI Kit" (ligh
 ### Phase 3 — Front-end polish
 - Loading skeletons, empty and error states, form validation, accessibility (focus states, aria), SEO titles per page, image optimisation.
 
+> **Phases 4–7 below are superseded by [docs/IMPLEMENTATION_PLAN.md](./docs/IMPLEMENTATION_PLAN.md)**
+> (full order lifecycle, AI image studio, complete admin, automated testing). Kept for history.
+
 ### Phase 4 — Supabase setup
 - Create the project, add `.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`), and `src/lib/supabase.js`.
 - Tables:
@@ -72,6 +75,6 @@ Design reference: Figma "Bliss Fragrance – Perfume Store Website UI Kit" (ligh
 
 ## Open decisions
 - Payment method(s) at launch (COD only vs card).
-- Currency and shipping rules (currently USD, free over $100).
+- Currency and shipping rules: PKR; free shipping over PKR 10,000, otherwise PKR 250 (matches `supabase/seed.sql`).
 - Dark theme in v1 or later.
 - Final brand copy, logo, and product list/pricing.

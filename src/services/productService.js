@@ -1,11 +1,18 @@
-// Data-access layer. Pages/components must ONLY call these functions.
-// Today products live in localStorage (seeded from data/products.js) so the admin panel
-// can add/edit/delete them. Phase 4/5: swap the bodies for Supabase queries.
+// Data-access layer for perfumes. Pages/components must ONLY call these functions.
+// Backend mode: Supabase tables `products`, `product_images`, `scent_families` (RLS limits the public to live products).
+// Demo mode (no Supabase keys): the same data kept in this browser, seeded from data/products.js.
 import { products as seedProducts, scentFamilies } from '../data/products'
 import { read, write, delay } from '../lib/storage'
+import { db, unwrap, useBackend } from '../lib/backend'
+import { fromDbProduct, fromDbScent, toDbProductFields } from '../lib/mappers'
 
 const KEY = 'shah-legacy-products'
+const PRODUCT_SELECT = '*, product_images(url, alt, sort_order, is_primary)'
+const IMAGE_BUCKET = 'product-images'
 
+export const slugify = (s) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+
+/* ---------- demo storage ---------- */
 const load = () => {
   const stored = read(KEY, null)
   if (stored) return stored
@@ -15,10 +22,23 @@ const load = () => {
 }
 const activeOnly = (list) => list.filter((p) => p.isActive !== false)
 
-export const slugify = (s) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+// Keeps user text from breaking a PostgREST filter expression.
+const safeTerm = (s) => s.replace(/[%_,()*]/g, ' ').trim()
 
 /* ---------- Storefront ---------- */
 export async function getProducts({ category, scent, query, sort } = {}) {
+  if (useBackend) {
+    let q = db().from('products').select(PRODUCT_SELECT).eq('is_active', true).is('archived_at', null)
+    if (category && category !== 'all') q = q.eq('category', category)
+    if (scent) q = q.eq('scent', scent)
+    if (query && safeTerm(query)) q = q.ilike('name', `%${safeTerm(query)}%`)
+    if (sort === 'price-asc') q = q.order('price', { ascending: true })
+    else if (sort === 'price-desc') q = q.order('price', { ascending: false })
+    else if (sort === 'rating') q = q.order('rating', { ascending: false })
+    else q = q.order('name', { ascending: true })
+    return unwrap(await q).map(fromDbProduct)
+  }
+
   let list = activeOnly(load())
   if (category && category !== 'all') list = list.filter((p) => p.category === category)
   if (scent) list = list.filter((p) => p.scent === scent)
@@ -33,32 +53,74 @@ export async function getProducts({ category, scent, query, sort } = {}) {
 }
 
 export async function getProductBySlug(slug) {
+  if (useBackend) {
+    const row = unwrap(await db().from('products').select(PRODUCT_SELECT).eq('slug', slug).maybeSingle())
+    return row ? fromDbProduct(row) : null
+  }
   return delay(activeOnly(load()).find((p) => p.slug === slug) ?? null)
 }
 
 export async function getFeaturedProducts(limit = 4) {
+  if (useBackend) {
+    const rows = unwrap(await db().from('products').select(PRODUCT_SELECT).eq('is_active', true).is('archived_at', null).order('rating', { ascending: false }).limit(limit))
+    return rows.map(fromDbProduct)
+  }
   return delay([...activeOnly(load())].sort((a, b) => b.rating - a.rating).slice(0, limit))
 }
 
 export async function getNewArrivals(limit = 4) {
+  if (useBackend) {
+    const rows = unwrap(await db().from('products').select(PRODUCT_SELECT).eq('is_active', true).is('archived_at', null).order('created_at', { ascending: false }).limit(limit))
+    return rows.map(fromDbProduct)
+  }
   return delay([...activeOnly(load())].sort((a, b) => b.id - a.id).slice(0, limit))
 }
 
 export async function getScentFamilies() {
+  if (useBackend) {
+    const rows = unwrap(await db().from('scent_families').select('*').order('sort_order'))
+    return rows.map(fromDbScent)
+  }
   return delay(scentFamilies)
 }
 
 /* ---------- Admin ---------- */
 export async function adminGetProducts() {
+  if (useBackend) {
+    const rows = unwrap(await db().from('products').select(PRODUCT_SELECT).order('created_at', { ascending: false }))
+    return rows.map(fromDbProduct)
+  }
   return delay([...load()].sort((a, b) => b.id - a.id), 60)
 }
 
 export async function adminGetProduct(id) {
+  if (useBackend) {
+    const row = unwrap(await db().from('products').select(PRODUCT_SELECT).eq('id', id).maybeSingle())
+    return row ? fromDbProduct(row) : null
+  }
   return delay(load().find((p) => String(p.id) === String(id)) ?? null, 60)
 }
 
-// Creates (no id) or updates (has id). Returns the saved product.
+// Stores a file in the product-images bucket and returns its public URL.
+async function uploadImage(dataUrl, name) {
+  const blob = await (await fetch(dataUrl)).blob()
+  const path = `${slugify(name) || 'product'}-${Date.now()}.jpg`
+  const { error } = await db().storage.from(IMAGE_BUCKET).upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false })
+  if (error) throw new Error(error.message)
+  return db().storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl
+}
+
+// Makes `url` the product's only primary image (the storage trigger keeps products.image_url in sync).
+async function setPrimaryImage(productId, url, alt) {
+  unwrap(await db().from('product_images').update({ is_primary: false }).eq('product_id', productId).eq('is_primary', true))
+  unwrap(await db().from('product_images').insert({ product_id: productId, url, alt, is_primary: true, sort_order: 0, source: 'upload' }))
+}
+
+// Creates (no id) or updates (has id). `image` is a data URL (new upload) or an existing/pasted URL.
+// `imageChanged` tells us whether the picture must be replaced.
 export async function saveProduct(input) {
+  if (useBackend) return saveProductBackend(input)
+
   const list = load()
   const name = input.name.trim()
   let slug = slugify(input.slug || name)
@@ -89,12 +151,51 @@ export async function saveProduct(input) {
   return delay(product, 150)
 }
 
+async function saveProductBackend(input) {
+  const fields = toDbProductFields({ ...input, slug: input.slug ? slugify(input.slug) : slugify(input.name) })
+  const wantedStock = Math.max(0, Math.round(Number(input.stock) || 0))
+
+  let id = input.id
+  if (id) {
+    unwrap(await db().from('products').update(fields).eq('id', id))
+    const current = unwrap(await db().from('products').select('stock').eq('id', id).single())
+    const delta = wantedStock - current.stock
+    if (delta !== 0) unwrap(await db().rpc('adjust_stock', { p_product: id, p_delta: delta, p_note: 'Changed in admin' }))
+  } else {
+    // Keep slugs unique the same way the demo does: "name", "name-2", "name-3"…
+    const base = fields.slug || 'perfume'
+    const taken = new Set(unwrap(await db().from('products').select('slug').like('slug', `${base}%`)).map((r) => r.slug))
+    let slug = base
+    for (let n = 2; taken.has(slug); n += 1) slug = `${base}-${n}`
+    const created = unwrap(await db().from('products').insert({ ...fields, slug }).select('id').single())
+    id = created.id
+    if (wantedStock > 0) unwrap(await db().rpc('adjust_stock', { p_product: id, p_delta: wantedStock, p_note: 'Opening stock' }))
+  }
+
+  if (input.imageChanged && input.image) {
+    const url = input.image.startsWith('data:') ? await uploadImage(input.image, fields.name) : input.image.trim()
+    await setPrimaryImage(id, url, fields.name)
+  }
+  return adminGetProduct(id)
+}
+
+// "Delete" archives the product: it disappears from the store but orders keep their history.
 export async function deleteProduct(id) {
+  if (useBackend) {
+    unwrap(await db().from('products').update({ is_active: false, archived_at: new Date().toISOString() }).eq('id', id))
+    return true
+  }
   write(KEY, load().filter((p) => String(p.id) !== String(id)))
   return delay(true, 80)
 }
 
 export async function patchProduct(id, patch) {
+  if (useBackend) {
+    const row = {}
+    if ('isActive' in patch) row.is_active = Boolean(patch.isActive)
+    unwrap(await db().from('products').update(row).eq('id', id))
+    return true
+  }
   write(KEY, load().map((p) => (String(p.id) === String(id) ? { ...p, ...patch } : p)))
   return delay(true, 60)
 }

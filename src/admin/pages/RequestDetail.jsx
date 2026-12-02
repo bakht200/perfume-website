@@ -85,7 +85,7 @@ function Detail({ r, reload }) {
 
         <form className="a-card form a-sticky" onSubmit={save}>
           <h2>Quote &amp; status</h2>
-          <label className="field"><span>Our best price (per bottle, USD)</span><input type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 98" /></label>
+          <label className="field"><span>Our best price (per bottle, PKR)</span><input type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 98" /></label>
           {total != null && r.quantity > 1 && <p className="small muted">Total for {r.quantity}: <strong>{formatPrice(total)}</strong></p>}
           <label className="field"><span>Status</span>
             <select value={status} onChange={(e) => setStatus(e.target.value)}>{REQUEST_STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>

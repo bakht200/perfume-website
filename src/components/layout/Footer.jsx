@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import Logo from '../ui/Logo'
 import Icon from '../ui/Icon'
+import { features } from '../../lib/features'
 
 export default function Footer() {
   return (
@@ -22,13 +23,13 @@ export default function Footer() {
           <Link to="/shop?category=men">Men</Link>
           <Link to="/shop?category=unisex">Unisex</Link>
           <Link to="/scents">Scent families</Link>
-          <Link to="/custom">Create your own</Link>
+          {features.custom && <Link to="/custom">Create your own</Link>}
         </div>
         <div>
           <h4>Company</h4>
           <Link to="/about">Our story</Link>
           <Link to="/contact">Contact us</Link>
-          <Link to="/custom?mode=request">Request a perfume</Link>
+          {features.custom && <Link to="/custom?mode=request">Request a perfume</Link>}
           <Link to="/admin">Admin</Link>
         </div>
         <div>

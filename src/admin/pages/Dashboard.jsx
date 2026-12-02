@@ -5,7 +5,9 @@ import StatusBadge from '../../components/ui/StatusBadge'
 import { formatPrice, useAsync } from '../../lib/useAsync'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
 import { ORDER_STATUSES } from '../../lib/statuses'
+import { features } from '../../lib/features'
 import { getDashboardStats, seedDemoData } from '../../services/adminService'
+import { useBackend } from '../../lib/backend'
 import { Empty, PageHead, Skeleton, fmtDate } from '../ui'
 
 export default function Dashboard() {
@@ -26,9 +28,9 @@ export default function Dashboard() {
   const stats = [
     { icon: 'sparkle', label: 'Revenue', value: formatPrice(s.revenue), hint: 'excl. cancelled orders', to: '/admin/orders' },
     { icon: 'bag', label: 'Orders', value: s.orderCount, hint: `${s.pendingOrders} pending`, to: '/admin/orders', alert: s.pendingOrders > 0 },
-    { icon: 'drop', label: 'Custom requests', value: s.requestCount, hint: `${s.newRequests} need a quote`, to: '/admin/requests', alert: s.newRequests > 0 },
+    features.custom && { icon: 'drop', label: 'Custom requests', value: s.requestCount, hint: `${s.newRequests} need a quote`, to: '/admin/requests', alert: s.newRequests > 0 },
     { icon: 'box', label: 'Products', value: s.productCount, hint: `${s.activeProducts} live on site`, to: '/admin/products' },
-  ]
+  ].filter(Boolean)
 
   return (
     <>
@@ -38,8 +40,8 @@ export default function Dashboard() {
 
       {s.empty && (
         <div className="a-banner">
-          <div><strong>No orders yet.</strong> Place a test order on the storefront, or load demo data to see the dashboard in action.</div>
-          <button type="button" className="btn btn--outline btn--small" onClick={loadDemo}>Load demo data</button>
+          <div><strong>No orders yet.</strong>{useBackend ? ' Orders will appear here as customers check out.' : ' Place a test order on the storefront, or load demo data to see the dashboard in action.'}</div>
+          {!useBackend && <button type="button" className="btn btn--outline btn--small" onClick={loadDemo}>Load demo data</button>}
         </div>
       )}
 
@@ -84,7 +86,7 @@ export default function Dashboard() {
         </section>
       </div>
 
-      <div className="a-grid a-grid--2">
+      <div className={features.custom ? 'a-grid a-grid--2' : 'a-grid'}>
         <section className="a-card">
           <div className="a-card__head"><h2>Recent orders</h2><Link to="/admin/orders" className="link-btn small">View all</Link></div>
           {s.recentOrders.length ? (
@@ -100,7 +102,7 @@ export default function Dashboard() {
             </ul>
           ) : <Empty icon="bag" text="No orders yet." />}
         </section>
-        <section className="a-card">
+        {features.custom && <section className="a-card">
           <div className="a-card__head"><h2>Custom requests</h2><Link to="/admin/requests" className="link-btn small">View all</Link></div>
           {s.recentRequests.length ? (
             <ul className="a-list">
@@ -114,7 +116,7 @@ export default function Dashboard() {
               ))}
             </ul>
           ) : <Empty icon="drop" text="No requests yet." />}
-        </section>
+        </section>}
       </div>
 
       <div className="a-grid a-grid--2">

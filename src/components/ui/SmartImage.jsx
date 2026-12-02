@@ -15,7 +15,11 @@ export default function SmartImage({ src, alt, className = '', ratio = '3 / 4', 
 
   if (failed) {
     return (
-      <div className={`smart-image smart-image--placeholder is-loaded ${fill ? 'smart-image--fill' : ''} ${className}`} style={{ ...sizing, ...style }} role="img" aria-label={alt}>
+      <div
+        className={`smart-image smart-image--placeholder is-loaded ${fill ? 'smart-image--fill' : ''} ${className}`}
+        style={{ ...sizing, ...style }}
+        {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': 'true' })}
+      >
         <span>{alt}</span>
       </div>
     )

@@ -4,16 +4,19 @@ import { useCart } from '../../context/CartContext'
 import { useWishlist } from '../../context/WishlistContext'
 import { useLockScroll } from '../../lib/useLockScroll'
 import { useEscape } from '../../lib/useEscape'
+import { features } from '../../lib/features'
 import Icon from '../ui/Icon'
 import Logo from '../ui/Logo'
+import { formatPrice } from '../../lib/useAsync'
+import { FREE_SHIPPING_AT } from '../../lib/shop'
 
 const links = [
   { to: '/shop', label: 'Shop', match: (p, s) => p === '/shop' && !/category=(women|men)/.test(s) },
   { to: '/shop?category=women', label: 'Women', match: (p, s) => p === '/shop' && s.includes('category=women') },
   { to: '/shop?category=men', label: 'Men', match: (p, s) => p === '/shop' && s.includes('category=men') },
   { to: '/scents', label: 'Scents', match: (p) => p === '/scents' },
-  { to: '/custom', label: 'Create your own', match: (p) => p === '/custom', tag: 'New' },
-]
+  features.custom && { to: '/custom', label: 'Create your own', match: (p) => p === '/custom', tag: 'New' },
+].filter(Boolean)
 
 const extraLinks = [
   { to: '/about', label: 'About' },
@@ -21,7 +24,7 @@ const extraLinks = [
 ]
 
 const messages = [
-  'Complimentary shipping on orders over $100',
+  `Complimentary shipping on orders over ${formatPrice(FREE_SHIPPING_AT)}`,
   'Authentic fragrances · Crafted in small batches',
   'Complimentary gift wrapping on every order',
 ]

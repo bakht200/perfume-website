@@ -13,6 +13,8 @@ import { cap } from '../lib/shop'
 import { getProductBySlug, getProducts } from '../services/productService'
 import { useCart } from '../context/CartContext'
 import { useWishlist } from '../context/WishlistContext'
+import { FREE_SHIPPING_AT } from '../lib/shop'
+import { STORE } from '../lib/store'
 
 export default function ProductDetail() {
   const { slug } = useParams()
@@ -113,7 +115,7 @@ export default function ProductDetail() {
           </div>
 
           <ul className="detail__perks">
-            <li><Icon name="truck" size={18} /> Free shipping over $100</li>
+            <li><Icon name="truck" size={18} /> Free shipping over {formatPrice(FREE_SHIPPING_AT)}</li>
             <li><Icon name="gift" size={18} /> Complimentary gift wrap</li>
             <li><Icon name="shield" size={18} /> 100% authentic</li>
           </ul>
@@ -122,7 +124,7 @@ export default function ProductDetail() {
             items={[
               { title: 'Fragrance notes', content: <p>Opens with <strong>{top}</strong>, flows into a heart of <strong>{heart}</strong> and settles on a base of <strong>{base}</strong>.</p> },
               { title: 'Details', content: <ul className="plain"><li>Size: {product.size}</li><li>Concentration: Eau de Parfum</li><li>Family: {cap(product.scent)}</li><li>Longevity: 8–10 hours</li></ul> },
-              { title: 'Shipping & returns', content: <p>Free standard shipping on orders over $100. Unopened products can be returned within 14 days for a full refund.</p> },
+              { title: 'Shipping & returns', content: <p>Free standard shipping on orders over {formatPrice(FREE_SHIPPING_AT)}. Unopened products can be returned within {STORE.returnWindowDays} days of delivery for a full refund.</p> },
             ]}
           />
         </div>

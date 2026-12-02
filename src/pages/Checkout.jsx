@@ -8,13 +8,15 @@ import { shippingFor } from '../lib/shop'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { createOrder } from '../services/orderService'
 
-// Orders are saved through orderService (localStorage now, Supabase later) and appear in the admin panel.
+// Orders go through orderService: the place_order database function in backend mode, the browser in demo mode.
 export default function Checkout() {
   const { items, subtotal, clear } = useCart()
   const navigate = useNavigate()
   const [placing, setPlacing] = useState(false)
   const [error, setError] = useState('')
   const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', city: '', payment: 'cod' })
+  // One key per checkout: a double tap or a retry after a dropped connection cannot create two orders.
+  const [idempotencyKey] = useState(() => crypto.randomUUID())
   const shipping = shippingFor(subtotal)
   useDocumentTitle('Checkout')
 
@@ -33,7 +35,7 @@ export default function Checkout() {
     setPlacing(true)
     setError('')
     try {
-      const order = await createOrder({ items, customer: form, payment: form.payment, subtotal, shipping, total: subtotal + shipping })
+      const order = await createOrder({ items, customer: form, payment: form.payment, subtotal, shipping, total: subtotal + shipping, idempotencyKey })
       clear()
       navigate('/order-confirmation', { state: { order } })
     } catch (err) {

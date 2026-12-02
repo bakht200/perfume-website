@@ -134,6 +134,11 @@ input[aria-invalid='true'] { border-color: #b0413a; }
 .status--shipped, .status--in_production { background: #e3f4f2; color: #226b64; }
 .status--delivered, .status--completed { background: #eaf4ea; color: #2f5a3a; }
 .status--cancelled, .status--declined { background: #f6e8e7; color: #9a3b34; }
+.status--packed { background: #f0eafa; color: #5b3f8f; }
+.status--dispatched, .status--out_for_delivery { background: #e3f4f2; color: #226b64; }
+.status--delivery_failed, .status--returned_to_seller { background: #f6e8e7; color: #9a3b34; }
+.status--return_requested, .status--return_approved, .status--returned { background: #fbf1dd; color: #8a6420; }
+.status--refunded { background: #eceae6; color: #4d463d; }
 .badge--out { background: var(--ink); color: #fff; }
 .request-item--stack { flex-direction: column; align-items: stretch; }
 .request-item__row { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }

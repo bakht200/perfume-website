@@ -47,5 +47,5 @@ export const blendBottles = [
 
 export const blendExtras = { premiumNote: 12, engraving: 5, giftWrap: 6 }
 
-export const requestBudgets = ['Give me your best price', 'Under $50', '$50 – $100', '$100 – $200', '$200+']
+export const requestBudgets = ['Give me your best price', 'Under PKR 5,000', 'PKR 5,000 – 10,000', 'PKR 10,000 – 20,000', 'PKR 20,000+']
 export const requestSizes = ['Any size', '30 ml', '50 ml', '100 ml']

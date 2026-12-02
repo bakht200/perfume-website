@@ -69,3 +69,14 @@
 .auth__form { width: min(420px, 100%); }
 .auth__form h1 { margin-bottom: .2em; }
 .auth__form .btn--block { margin-top: .4rem; }
+
+/* Order tracking, order confirmation actions and auth notices */
+.track__form { max-width: 460px; }
+.track__result { margin-top: 2.5rem; max-width: 640px; display: grid; gap: .8rem; }
+.track__steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; padding: 0; margin: .5rem 0; list-style: none; font-size: .85rem; color: var(--ink-soft); }
+.track__steps li { border-top: 3px solid var(--line); padding-top: .5rem; }
+.track__steps li.is-done { border-color: var(--gold, #c9a45c); color: var(--ink); }
+.track__history { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
+.confirm__actions { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; }
+.form__notice { margin: 0; padding: .8rem 1rem; border-radius: 10px; background: var(--cream); color: var(--ink); }
+@media (max-width: 600px) { .track__steps { grid-template-columns: 1fr; } }

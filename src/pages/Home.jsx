@@ -6,15 +6,18 @@ import HeroSlider from '../components/ui/HeroSlider'
 import Reveal from '../components/ui/Reveal'
 import Icon from '../components/ui/Icon'
 import Stars from '../components/ui/Stars'
-import { useAsync } from '../lib/useAsync'
+import { useAsync, formatPrice } from '../lib/useAsync'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { features } from '../lib/features'
 import { getFeaturedProducts, getNewArrivals, getScentFamilies } from '../services/productService'
+import { FREE_SHIPPING_AT } from '../lib/shop'
+import { STORE } from '../lib/store'
 
 const perks = [
-  { icon: 'truck', title: 'Free shipping', text: 'On all orders over $100' },
+  { icon: 'truck', title: 'Free shipping', text: `On all orders over ${formatPrice(FREE_SHIPPING_AT)}` },
   { icon: 'shield', title: '100% authentic', text: 'Genuine, long-lasting formulas' },
   { icon: 'gift', title: 'Gift ready', text: 'Complimentary luxury wrapping' },
-  { icon: 'refresh', title: 'Easy returns', text: '14-day hassle-free returns' },
+  { icon: 'refresh', title: 'Easy returns', text: `${STORE.returnWindowDays}-day hassle-free returns` },
 ]
 
 const posters = [
@@ -86,7 +89,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section container">
+      {features.custom && <section className="section container">
         <Reveal className="section__head">
           <p className="eyebrow">Made for you</p>
           <h2>Create your own perfume</h2>
@@ -116,7 +119,7 @@ export default function Home() {
             </Link>
           </Reveal>
         </div>
-      </section>
+      </section>}
 
       <section className="section container">
         <div className="poster-grid">

@@ -4,6 +4,7 @@ import SmartImage from '../components/ui/SmartImage'
 import Reveal from '../components/ui/Reveal'
 import Icon from '../components/ui/Icon'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { features } from '../lib/features'
 
 const info = [
   { icon: 'mail', label: 'Email', value: 'hello@shahlegacy.com' },
@@ -15,9 +16,9 @@ const info = [
 // Contact details only: no message form. Order and request questions are handled from the Account page.
 const paths = [
   { icon: 'truck', title: 'Track an order', text: 'See the status of every order you have placed.', to: '/account', cta: 'Go to my account' },
-  { icon: 'drop', title: 'Request a perfume', text: 'Ask us to source or make a fragrance that is not on the site.', to: '/custom?mode=request', cta: 'Request a perfume' },
+  features.custom && { icon: 'drop', title: 'Request a perfume', text: 'Ask us to source or make a fragrance that is not on the site.', to: '/custom?mode=request', cta: 'Request a perfume' },
   { icon: 'gift', title: 'Shop the collection', text: 'Explore every fragrance we blend in small batches.', to: '/shop', cta: 'Shop perfumes' },
-]
+].filter(Boolean)
 
 export default function Contact() {
   useDocumentTitle('Contact')

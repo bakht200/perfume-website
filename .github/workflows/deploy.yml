@@ -66,8 +66,8 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      # GitHub Pages serves 404.html for unknown paths, so deep links such as /admin/orders work on refresh.
-      - run: cp dist/index.html dist/404.html
+      # Real files for each page address (200 instead of 404), plus 404.html for product links and unknown paths.
+      - run: node scripts/spa-routes.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

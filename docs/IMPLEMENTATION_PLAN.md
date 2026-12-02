@@ -322,7 +322,8 @@ Playwright (HTML report + traces uploaded on failure) → deploy to GitHub Pages
 | **D** | **Checkout & orders** — `place_order` with idempotency, stock reservation, confirmation, track page, account orders, cancel. *(built — checkout sends one idempotency key per form; account orders come from `my_orders()`; admin lists come from `admin_list_orders()`. Guest tracking is at `/track-order` (order number + email, via `track_order`); customers can cancel before dispatch and request a return inside the return window from their account, via `cancel_my_order` and `request_return`)* | Guest + signed-in orders work; race/double-submit tests pass. |
 | **E** | **Fulfilment** — `transition_order`, admin action buttons, dispatch with courier/tracking, failed delivery/RTO, returns/refunds, packing slip, event timeline. *(built for the admin side — the order page offers only the next legal steps from `orderFlow.js`, and `transition_order` enforces the rules: dispatch with courier and tracking, restock choice, refund details, reasons for cancel and failed delivery)* | Every row of §1.3 covered by pgTAP + Playwright. |
 | **F** | **Notifications** — Resend Edge Function, templates for every status, queue + retry, admin new-order email. | Emails received in test inbox for each transition. |
-| **G** | **AI Studio** — Edge Function, presets, clean-background fallback, budget cap, approve flow. | Admin generates on-brand variants and approves into gallery; mocked tests pass. |
+| **G** | **AI Studio** — Edge Function, presets, clean-background fallback, budget cap, approve flow. | Admin generates on-brand variants and approves into gallery; mocked tests pass.
+  **Built** (needs the provider key): `supabase/functions/ai-product-image` (admin-only, OpenAI or Gemini, monthly cap, private drafts, job log), AI Studio panel on the product editor, 21 unit tests with a mocked provider, demo-mode e2e. Remaining: admin editor for style presets, live test with a real key. |
 | **H** | **Admin completion** — dashboard RPC, customers, settings, couriers, activity log, CSV export. | All admin pages read live data; a11y checks pass. |
 | **I** | **Launch hardening** — SEO, error tracking, backups check, rotate keys, production smoke test, docs for the seller ("how to process an order"). **Keep "Confirm email" ON in Supabase Auth** — guest orders are linked to accounts by confirmed email. | Full CI green, production smoke checklist passed. |
 
@@ -341,3 +342,12 @@ Later (not in this plan): card payments, WhatsApp notifications, reviews, discou
 | AI provider & budget | Gemini image model, cap 200 images / month |
 | First admin email | _needed_ |
 | Email sender | Resend with your domain (needs DNS records) — or Supabase default email for auth only at first |
+
+---
+
+## 9. Turning on the AI studio
+
+1. Supabase → Edge Functions → Secrets: add `AI_IMAGE_API_KEY` (OpenAI `sk-…` or Google AI Studio `AIza…`). Optional: `AI_PROVIDER`, `AI_IMAGE_MODEL`, `AI_MONTHLY_IMAGE_CAP` (default 200), `SITE_URL`.
+2. Deploy the function: add a `SUPABASE_ACCESS_TOKEN` GitHub secret (CI deploys it on every push to main), or run
+   `npx supabase functions deploy ai-product-image --project-ref <ref> --no-verify-jwt --use-api`.
+3. Run the service-role grants migration (`20261203000100_service_role_access.sql`); the function writes job logs with that role.

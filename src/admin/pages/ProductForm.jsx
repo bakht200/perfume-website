@@ -7,6 +7,7 @@ import { useDocumentTitle } from '../../lib/useDocumentTitle'
 import { adminGetProduct, getScentFamilies, saveProduct } from '../../services/productService'
 import { asset } from '../../lib/asset'
 import { PageHead, Skeleton } from '../ui'
+import AiStudio from '../AiStudio'
 
 const blank = { name: '', category: 'women', scent: 'floral', price: '', size: '100ml', stock: 20, badge: '', image: '', imageChanged: false, description: '', notes: ['', '', ''], isActive: true }
 
@@ -121,6 +122,10 @@ function Editor({ initial, scents }) {
             <label className="field"><span>…or paste an image URL</span><input value={form.image.startsWith('data:') ? '' : form.image} onChange={(e) => setImage(e.target.value)} placeholder="/images/products/… or https://" /></label>
             <p className="muted small">Portrait images (3:4) look best. Uploads are compressed automatically.</p>
           </div>
+
+          {initial && (
+            <AiStudio product={initial} onApproved={(url, saved) => setForm((f) => ({ ...f, image: url, imageChanged: !saved }))} />
+          )}
 
           <div className="a-card form">
             <h2>Visibility</h2>

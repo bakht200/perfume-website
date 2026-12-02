@@ -82,3 +82,22 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Deploys the AI image Edge Function. Skipped until a SUPABASE_ACCESS_TOKEN repo secret exists.
+  functions:
+    needs: [app, database]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Deploy ai-product-image
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        # The function checks the caller's token and admin role itself, so gateway JWT verification is off.
+        run: npx supabase functions deploy ai-product-image --project-ref ndakawvloyfdqrudwohe --no-verify-jwt --use-api

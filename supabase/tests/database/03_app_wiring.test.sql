@@ -2,7 +2,7 @@
 -- Run: npm run test:db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(10);
 
 -- Column privacy on direct reads
 select ok(not has_column_privilege('authenticated', 'public.orders', 'admin_notes', 'SELECT'),
@@ -11,6 +11,12 @@ select ok(not has_column_privilege('authenticated', 'public.orders', 'idempotenc
   'signed-in customers cannot read the idempotency key');
 select ok(has_column_privilege('authenticated', 'public.orders', 'status', 'SELECT'),
   'signed-in customers can still read their order status');
+select ok(has_column_privilege('authenticated', 'public.orders', 'user_id', 'SELECT'),
+  'order item/event policies can look up the order owner');
+
+-- Server-side role (secret key) can use the tables
+select ok(has_table_privilege('service_role', 'public.orders', 'SELECT'),
+  'the server role can read orders');
 
 -- Function privileges
 select ok(not has_function_privilege('anon', 'public.admin_list_orders(integer)', 'EXECUTE'),

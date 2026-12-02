@@ -158,3 +158,8 @@ select {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* <picture> wrapper for WebP photos must not affect layout */
+.smart-picture { display: contents; }
+.page-error { min-height: 60vh; display: grid; place-content: center; justify-items: center; gap: .8rem; padding: 2rem; text-align: center; }
+.page-loading { min-height: 60vh; }

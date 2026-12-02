@@ -1,7 +1,7 @@
 // Admin dashboard stats, admin counts, and the demo-only admin session.
 // Backend mode: admin sign-in is Supabase Auth (see authService.adminSignIn); the role is checked in the database.
 import { read, write, remove, delay } from '../lib/storage'
-import { useBackend } from '../lib/backend'
+import { db, dbError, useBackend } from '../lib/backend'
 import { ORDERS_KEY, getOrders } from './orderService'
 import { PRODUCT_KEY, adminGetProducts } from './productService'
 import { REQUESTS_KEY_NAME } from './customService'
@@ -34,8 +34,10 @@ const demoProducts = () => read(PRODUCT_KEY, [])
 
 export async function getAdminCounts() {
   if (useBackend) {
-    const orders = await getOrders()
-    return { orders: orders.filter((o) => o.status === 'pending').length, requests: 0 }
+    // Count only: no order data is downloaded for the menu badge.
+    const { count, error } = await db().from('orders').select('id', { count: 'exact', head: true }).eq('status', 'pending')
+    if (error) throw dbError(error)
+    return { orders: count ?? 0, requests: 0 }
   }
   return delay({
     orders: demoOrders().filter((o) => o.status === 'pending').length,

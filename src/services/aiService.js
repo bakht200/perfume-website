@@ -2,6 +2,7 @@
 // Backend mode: calls the `ai-product-image` Edge Function (it holds the provider key; the browser never sees it).
 // Demo mode: no AI runs — the uploaded photo is handed back unchanged so the screens can be tried and tested.
 import { db, unwrap, useBackend } from '../lib/backend'
+import { invalidateCatalog } from './productService'
 
 const FN = 'ai-product-image'
 const DRAFTS = 'ai-drafts'
@@ -90,5 +91,6 @@ export async function approveDraft({ productId, path, jobId, alt }) {
   const url = db().storage.from(IMAGES).getPublicUrl(storagePath).data.publicUrl
   unwrap(await db().from('product_images').update({ is_primary: false }).eq('product_id', productId).eq('is_primary', true))
   unwrap(await db().from('product_images').insert({ product_id: productId, storage_path: storagePath, url, alt, is_primary: true, sort_order: 0, source: 'ai', ai_job_id: jobId, width, height }))
+  invalidateCatalog()
   return { url, saved: true }
 }

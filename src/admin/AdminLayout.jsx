@@ -25,7 +25,7 @@ export default function AdminLayout() {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState(null)
-  const counts = useAsync(() => getAdminCounts(), [pathname])
+  const counts = useAsync(() => (isAdmin ? getAdminCounts() : Promise.resolve(null)), [pathname, isAdmin])
   const close = useCallback(() => setOpen(false), [])
   useLockScroll(open)
   useEscape(open, close)
@@ -34,6 +34,14 @@ export default function AdminLayout() {
     setOpen(false)
     window.scrollTo(0, 0)
   }, [pathname])
+
+  // Once signed in, fetch the other admin screens in the background so switching pages is instant.
+  useEffect(() => {
+    if (!isAdmin) return undefined
+    const warm = () => ['Orders', 'OrderDetail', 'Products', 'ProductForm', 'Reports', 'Receipts', 'Settings', 'Dashboard'].forEach((p) => import(`./pages/${p}.jsx`).catch(() => {}))
+    const id = 'requestIdleCallback' in window ? window.requestIdleCallback(warm) : setTimeout(warm, 1500)
+    return () => ('cancelIdleCallback' in window ? window.cancelIdleCallback(id) : clearTimeout(id))
+  }, [isAdmin])
 
   useEffect(() => {
     if (!toast) return undefined

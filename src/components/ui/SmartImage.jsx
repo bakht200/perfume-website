@@ -24,7 +24,7 @@ export default function SmartImage({ src, alt, className = '', ratio = '3 / 4', 
       </div>
     )
   }
-  return (
+  const img = (
     <img
       ref={ref}
       className={`smart-image ${fill ? 'smart-image--fill' : ''} ${loaded ? 'is-loaded' : ''} ${className}`}
@@ -32,9 +32,19 @@ export default function SmartImage({ src, alt, className = '', ratio = '3 / 4', 
       src={asset(src)}
       alt={alt}
       loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'}
       decoding="async"
       onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
     />
+  )
+  // Bundled photos have a smaller WebP copy next to the JPG (npm run images).
+  const webp = /^\/images\/.+\.jpe?g$/i.test(src) ? src.replace(/\.jpe?g$/i, '.webp') : null
+  if (!webp) return img
+  return (
+    <picture className="smart-picture">
+      <source type="image/webp" srcSet={asset(webp)} />
+      {img}
+    </picture>
   )
 }

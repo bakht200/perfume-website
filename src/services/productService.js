@@ -22,38 +22,52 @@ const load = () => {
 }
 const activeOnly = (list) => list.filter((p) => p.isActive !== false)
 
-// Keeps user text from breaking a PostgREST filter expression.
-const safeTerm = (s) => s.replace(/[%_,()*]/g, ' ').trim()
-
 /* ---------- Storefront ---------- */
-export async function getProducts({ category, scent, query, sort } = {}) {
-  if (useBackend) {
-    let q = db().from('products').select(PRODUCT_SELECT).eq('is_active', true).is('archived_at', null)
-    if (category && category !== 'all') q = q.eq('category', category)
-    if (scent) q = q.eq('scent', scent)
-    if (query && safeTerm(query)) q = q.ilike('name', `%${safeTerm(query)}%`)
-    if (sort === 'price-asc') q = q.order('price', { ascending: true })
-    else if (sort === 'price-desc') q = q.order('price', { ascending: false })
-    else if (sort === 'rating') q = q.order('rating', { ascending: false })
-    else q = q.order('name', { ascending: true })
-    return unwrap(await q).map(fromDbProduct)
-  }
+// The live catalogue is small, so backend mode fetches it once and every storefront page shares it for a minute.
+// Admin changes in this tab clear it straight away; the server still checks price and stock at checkout.
+const CATALOG_TTL = 60_000
+let catalog = null // { at, promise }
+let scents = null
 
-  let list = activeOnly(load())
+function liveCatalog() {
+  if (!catalog || Date.now() - catalog.at > CATALOG_TTL) {
+    const promise = db().from('products').select(PRODUCT_SELECT).eq('is_active', true).is('archived_at', null).order('name')
+      .then(unwrap)
+      .then((rows) => rows.map(fromDbProduct))
+    catalog = { at: Date.now(), promise }
+    promise.catch(() => { if (catalog?.promise === promise) catalog = null })
+  }
+  return catalog.promise
+}
+
+export function invalidateCatalog() {
+  catalog = null
+}
+
+function filterAndSort(all, { category, scent, query, sort } = {}) {
+  let list = [...all]
   if (category && category !== 'all') list = list.filter((p) => p.category === category)
   if (scent) list = list.filter((p) => p.scent === scent)
-  if (query) {
-    const q = query.toLowerCase()
+  if (query?.trim()) {
+    const q = query.trim().toLowerCase()
     list = list.filter((p) => p.name.toLowerCase().includes(q) || p.notes.some((n) => n.toLowerCase().includes(q)))
   }
   if (sort === 'price-asc') list.sort((a, b) => a.price - b.price)
   if (sort === 'price-desc') list.sort((a, b) => b.price - a.price)
   if (sort === 'rating') list.sort((a, b) => b.rating - a.rating)
-  return delay(list)
+  return list
+}
+
+export async function getProducts(options = {}) {
+  if (useBackend) return filterAndSort(await liveCatalog(), options)
+  return delay(filterAndSort(activeOnly(load()), options))
 }
 
 export async function getProductBySlug(slug) {
   if (useBackend) {
+    const cached = (await liveCatalog()).find((p) => p.slug === slug)
+    if (cached) return cached
+    // Not in the live list (e.g. an admin previewing a hidden product): ask directly; RLS decides what is visible.
     const row = unwrap(await db().from('products').select(PRODUCT_SELECT).eq('slug', slug).maybeSingle())
     return row ? fromDbProduct(row) : null
   }
@@ -61,25 +75,21 @@ export async function getProductBySlug(slug) {
 }
 
 export async function getFeaturedProducts(limit = 4) {
-  if (useBackend) {
-    const rows = unwrap(await db().from('products').select(PRODUCT_SELECT).eq('is_active', true).is('archived_at', null).order('rating', { ascending: false }).limit(limit))
-    return rows.map(fromDbProduct)
-  }
-  return delay([...activeOnly(load())].sort((a, b) => b.rating - a.rating).slice(0, limit))
+  const list = useBackend ? await liveCatalog() : activeOnly(load())
+  const top = [...list].sort((a, b) => b.rating - a.rating).slice(0, limit)
+  return useBackend ? top : delay(top)
 }
 
 export async function getNewArrivals(limit = 4) {
-  if (useBackend) {
-    const rows = unwrap(await db().from('products').select(PRODUCT_SELECT).eq('is_active', true).is('archived_at', null).order('created_at', { ascending: false }).limit(limit))
-    return rows.map(fromDbProduct)
-  }
+  if (useBackend) return [...(await liveCatalog())].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, limit)
   return delay([...activeOnly(load())].sort((a, b) => b.id - a.id).slice(0, limit))
 }
 
 export async function getScentFamilies() {
   if (useBackend) {
-    const rows = unwrap(await db().from('scent_families').select('*').order('sort_order'))
-    return rows.map(fromDbScent)
+    scents ??= db().from('scent_families').select('*').order('sort_order').then(unwrap).then((rows) => rows.map(fromDbScent))
+    scents.catch(() => { scents = null })
+    return scents
   }
   return delay(scentFamilies)
 }
@@ -119,6 +129,7 @@ async function setPrimaryImage(productId, url, alt) {
 // Creates (no id) or updates (has id). `image` is a data URL (new upload) or an existing/pasted URL.
 // `imageChanged` tells us whether the picture must be replaced.
 export async function saveProduct(input) {
+  invalidateCatalog()
   if (useBackend) return saveProductBackend(input)
 
   const list = load()
@@ -181,6 +192,7 @@ async function saveProductBackend(input) {
 
 // "Delete" archives the product: it disappears from the store but orders keep their history.
 export async function deleteProduct(id) {
+  invalidateCatalog()
   if (useBackend) {
     unwrap(await db().from('products').update({ is_active: false, archived_at: new Date().toISOString() }).eq('id', id))
     return true
@@ -190,6 +202,7 @@ export async function deleteProduct(id) {
 }
 
 export async function patchProduct(id, patch) {
+  invalidateCatalog()
   if (useBackend) {
     const row = {}
     if ('isActive' in patch) row.is_active = Boolean(patch.isActive)

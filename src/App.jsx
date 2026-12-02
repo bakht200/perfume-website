@@ -1,22 +1,72 @@
-import { lazy, Suspense } from 'react'
+import { Component, lazy as reactLazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import Layout from './components/layout/Layout'
 import Home from './pages/Home'
 import Shop from './pages/Shop'
 import ProductDetail from './pages/ProductDetail'
-import Scents from './pages/Scents'
-import Bag from './pages/Bag'
-import Checkout from './pages/Checkout'
-import OrderConfirmation from './pages/OrderConfirmation'
-import Wishlist from './pages/Wishlist'
-import Search from './pages/Search'
-import TrackOrder from './pages/TrackOrder'
-import SignIn from './pages/SignIn'
-import Account from './pages/Account'
-import About from './pages/About'
-import Contact from './pages/Contact'
 import NotFound from './pages/NotFound'
 import { features } from './lib/features'
+
+// After a new deploy the old code-split files are gone. If one fails to load, reload once to get the new version.
+const RELOAD_KEY = 'sl-chunk-reload-at'
+const lazy = (load) =>
+  reactLazy(() =>
+    load().catch((err) => {
+      const last = Number(sessionStorage.getItem(RELOAD_KEY) || 0)
+      if (Date.now() - last > 15000) {
+        sessionStorage.setItem(RELOAD_KEY, String(Date.now()))
+        window.location.reload()
+        return new Promise(() => {}) // keep showing the loader while the page reloads
+      }
+      throw err
+    }),
+  )
+
+// Shown instead of a blank screen if a page still cannot load (e.g. offline).
+class PageErrorBoundary extends Component {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <div className="page-error" role="alert">
+        <h1>Something went wrong loading this page</h1>
+        <p>Please check your connection and try again.</p>
+        <button type="button" className="btn" onClick={() => window.location.reload()}>Reload</button>
+      </div>
+    )
+  }
+}
+
+// Less-visited storefront pages load on demand (and are fetched in the background after the first page shows).
+const STOREFRONT_PAGES = {
+  Scents: () => import('./pages/Scents'),
+  Bag: () => import('./pages/Bag'),
+  Checkout: () => import('./pages/Checkout'),
+  OrderConfirmation: () => import('./pages/OrderConfirmation'),
+  Wishlist: () => import('./pages/Wishlist'),
+  Search: () => import('./pages/Search'),
+  TrackOrder: () => import('./pages/TrackOrder'),
+  SignIn: () => import('./pages/SignIn'),
+  Account: () => import('./pages/Account'),
+  About: () => import('./pages/About'),
+  Contact: () => import('./pages/Contact'),
+}
+const Scents = lazy(STOREFRONT_PAGES.Scents)
+const Bag = lazy(STOREFRONT_PAGES.Bag)
+const Checkout = lazy(STOREFRONT_PAGES.Checkout)
+const OrderConfirmation = lazy(STOREFRONT_PAGES.OrderConfirmation)
+const Wishlist = lazy(STOREFRONT_PAGES.Wishlist)
+const Search = lazy(STOREFRONT_PAGES.Search)
+const TrackOrder = lazy(STOREFRONT_PAGES.TrackOrder)
+const SignIn = lazy(STOREFRONT_PAGES.SignIn)
+const Account = lazy(STOREFRONT_PAGES.Account)
+const About = lazy(STOREFRONT_PAGES.About)
+const Contact = lazy(STOREFRONT_PAGES.Contact)
+
+export function prefetchStorefront() {
+  Object.values(STOREFRONT_PAGES).forEach((load) => load().catch(() => {}))
+}
 
 const Custom = lazy(() => import('./pages/Custom'))
 
@@ -36,6 +86,7 @@ const AdminReports = lazy(() => import('./admin/pages/Reports'))
 
 export default function App() {
   return (
+    <PageErrorBoundary>
     <Suspense fallback={<div className="admin-boot" aria-busy="true" />}>
     <Routes>
       <Route path="admin/login" element={<AdminLogin />} />
@@ -72,5 +123,6 @@ export default function App() {
       </Route>
     </Routes>
     </Suspense>
+    </PageErrorBoundary>
   )
 }

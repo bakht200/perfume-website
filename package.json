@@ -15,8 +15,7 @@
     "db:start": "supabase start",
     "db:reset": "supabase db reset --local",
     "db:check": "node --env-file=.env scripts/check-remote.mjs",
-    "ai:setup": "node --env-file=.env scripts/ai-setup.mjs",
-    "images": "node scripts/optimize-images.mjs"
+    "ai:setup": "node --env-file=.env scripts/ai-setup.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -31,7 +30,6 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "oxlint": "^1.90.0",
-    "sharp": "^0.35.6",
     "supabase": "^3.5.0",
     "vite": "^8.3.6",
     "vitest": "^5.1.2"

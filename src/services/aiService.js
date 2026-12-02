@@ -39,18 +39,6 @@ export async function listStylePresets() {
   return unwrap(await db().from('ai_style_presets').select('id, name, description').eq('is_active', true).order('sort_order'))
 }
 
-async function blobToWebp(blob, maxSide = 1600, quality = 0.9) {
-  const bmp = await createImageBitmap(blob)
-  const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bmp.width * scale)
-  canvas.height = Math.round(bmp.height * scale)
-  canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height)
-  const out = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', quality))
-  if (!out) throw new Error('Could not prepare the image.')
-  return { blob: out, width: canvas.width, height: canvas.height }
-}
-
 // Stores the real bottle photo (a compressed JPEG data URL) privately and returns its path.
 export async function uploadSourcePhoto(productId, dataUrl) {
   if (!useBackend) return dataUrl
@@ -78,19 +66,19 @@ export async function getDraftUrls(paths) {
   return Object.fromEntries(rows.filter((r) => r.signedUrl).map((r) => [r.path, r.signedUrl]))
 }
 
-// Publishes a draft as the product's main photo (older photos stay on file).
-// Demo mode only returns the picture; the form must still be saved.
+// Publishes a draft as the product's main photo. The file is copied exactly as the AI made it (no re-encoding).
+// Older photos stay on file. Demo mode only returns the picture; the form must still be saved.
 export async function approveDraft({ productId, path, jobId, alt }) {
   if (!useBackend) return { url: path, saved: false }
   const { data: draft, error } = await db().storage.from(DRAFTS).download(path)
   if (error || !draft) throw new Error('Could not load that draft.')
-  const { blob, width, height } = await blobToWebp(draft)
-  const storagePath = `${productId}/ai-${crypto.randomUUID()}.webp`
-  const up = await db().storage.from(IMAGES).upload(storagePath, blob, { contentType: 'image/webp', upsert: false })
+  const ext = (path.split('.').pop() || 'png').toLowerCase()
+  const storagePath = `${productId}/ai-${crypto.randomUUID()}.${ext}`
+  const up = await db().storage.from(IMAGES).upload(storagePath, draft, { contentType: draft.type || 'image/png', upsert: false })
   if (up.error) throw new Error(up.error.message)
   const url = db().storage.from(IMAGES).getPublicUrl(storagePath).data.publicUrl
   unwrap(await db().from('product_images').update({ is_primary: false }).eq('product_id', productId).eq('is_primary', true))
-  unwrap(await db().from('product_images').insert({ product_id: productId, storage_path: storagePath, url, alt, is_primary: true, sort_order: 0, source: 'ai', ai_job_id: jobId, width, height }))
+  unwrap(await db().from('product_images').insert({ product_id: productId, storage_path: storagePath, url, alt, is_primary: true, sort_order: 0, source: 'ai', ai_job_id: jobId }))
   invalidateCatalog()
   return { url, saved: true }
 }

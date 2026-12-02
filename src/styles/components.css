@@ -137,7 +137,6 @@
 .review__by { margin: 0; font-size: .78rem; letter-spacing: .06em; color: var(--ink-soft); }
 .review__by strong { color: var(--ink); }
 .newsletter { background: var(--ink) url('/images/scents/oriental.jpg') center / cover; position: relative; color: var(--white); text-align: center; }
-.newsletter { background-image: image-set(url('/images/scents/oriental.webp') type('image/webp'), url('/images/scents/oriental.jpg') type('image/jpeg')); }
 .newsletter::before { content: ''; position: absolute; inset: 0; background: rgba(21, 15, 8, .82); }
 .newsletter__inner { position: relative; padding-block: clamp(4rem, 8vw, 6.5rem); max-width: 640px; }
 .newsletter h2 { font-size: clamp(1.8rem, 3.6vw, 2.8rem); }

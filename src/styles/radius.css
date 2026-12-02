@@ -1,7 +1,7 @@
 /* ---------- Site-wide corner radius: 12px controls / 15px cards & media ---------- */
 .card, .review, .how__step, .mode-card, .request-form__section, .request-item, .studio__summary, .summary,
 .feature__card, .poster__link, .create-card__link, .pc__media, .gallery__main, .split__media, .pyramid,
-.newsletter__form input, .confirm-card, .contact__list + .smart-image, .contact__list + .smart-picture .smart-image, .empty-card { border-radius: var(--radius-lg); }
+.newsletter__form input, .confirm-card, .contact__list + .smart-image, .empty-card { border-radius: var(--radius-lg); }
 .family-card, .option-card, .bottle-card, .radio, .studio__label, .studio__added, .form__error, .request-done__id,
 .ship-progress, .gallery__thumbs button, .qty, .badge, .item-tag, .summary__thumb img, .mini-line__img img,
 .line__img img, .studio__preview, .searchbar { border-radius: var(--radius); }

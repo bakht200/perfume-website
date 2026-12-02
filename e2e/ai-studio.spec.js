@@ -40,6 +40,20 @@ test.describe('AI photo studio', () => {
     await expect(page.getByAltText('Product preview')).toHaveAttribute('src', /^data:image/)
   })
 
+  test('writing your own prompt requires some text before generating', async ({ page }) => {
+    await loginAdmin(page)
+    await page.goto('/admin/products')
+    await page.getByRole('link', { name: /^Edit /i }).first().click()
+    await page.getByLabel('Bottle photo').setInputFiles(PHOTO)
+    await page.getByLabel('Look').selectOption({ label: 'Write my own prompt…' })
+    await expect(page.getByLabel('Your prompt *')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Generate' })).toBeDisabled()
+    await page.getByLabel('Your prompt *').fill('on a dark velvet cushion with candle light')
+    await expect(page.getByRole('button', { name: 'Generate' })).toBeEnabled()
+    await page.getByRole('button', { name: 'Generate' }).click()
+    await expect(page.getByRole('heading', { name: 'Compare, then choose' })).toBeVisible()
+  })
+
   test('clean-background mode hides the style picker; new products have no studio yet', async ({ page }) => {
     await loginAdmin(page)
     await page.goto('/admin/products')

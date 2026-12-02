@@ -49,14 +49,22 @@ export interface Deps {
   uploadDraft: (path: string, image: ImageBytes) => Promise<void>
 }
 
-export const DEFAULT_MODELS: Record<Provider, string> = { openai: 'gpt-image-1', gemini: 'gemini-2.5-flash-image' }
+export const DEFAULT_MODELS: Record<Provider, string> = { openai: 'gpt-image-1', gemini: 'gemini-3.1-flash-lite-image' }
 export const MAX_VARIANTS = 3
+export const MAX_CUSTOM = 400
 
 export const CLEAN_BACKGROUND_PROMPT =
   'Professional e-commerce product photo. Take the perfume bottle from the first image and cut it out cleanly. ' +
   'Keep the bottle, cap, glass colour, proportions and label EXACTLY as in the photo; do not redraw, restyle or add text. ' +
   'Place it centred on a seamless warm cream background (#fffcf8 fading to #efe4d4) with a soft, natural contact shadow. ' +
   'Bottle fills about 60% of the frame height. Portrait orientation. No props, no text, no watermark.'
+
+// Used when the store owner writes their own prompt instead of picking a ready-made look.
+export const CUSTOM_BASE_PROMPT =
+  'Professional e-commerce photograph of the perfume bottle from the first image. Keep the bottle, cap, glass colour, proportions and label EXACTLY as in the photo; do not redraw, restyle or add text to it. ' +
+  'Portrait orientation, no text, no watermark. Create the scene and style the store owner describes.'
+
+const KEEP_BOTTLE = ' Whatever else is requested, the bottle, cap and label must stay identical to the real photo.'
 
 const IMAGE_ROLES =
   'The FIRST image is the real product photo to use. Any further images are style references only: copy their lighting, ' +
@@ -77,6 +85,12 @@ export function clean(value: unknown, max = 120): string {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, max)
+}
+
+// Adds the owner's own words to a prompt. Short, plain text only; the "keep the bottle" rule always comes last.
+export function withCustom(prompt: string, custom: string): string {
+  const text = clean(custom, MAX_CUSTOM)
+  return text ? `${prompt} Additional instructions from the store owner: ${text}.${KEEP_BOTTLE}` : prompt
 }
 
 export function buildPrompt(template: string, product: Pick<Product, 'name' | 'category' | 'scent' | 'notes'>): string {
@@ -127,6 +141,7 @@ export interface GenerateRequest {
   productId: number
   mode: Mode
   presetId: string | null
+  customPrompt: string
   sourcePath: string
   count: number
 }
@@ -141,9 +156,10 @@ export function parseGenerate(body: Record<string, unknown>): GenerateRequest | 
   // The photo must live in this product's folder of the private drafts bucket.
   if (!sourcePath.startsWith(`${productId}/`) || sourcePath.includes('..') || sourcePath.length > 200) return 'Upload a photo of the bottle first.'
   const presetId = typeof body.presetId === 'string' && body.presetId ? body.presetId : null
-  if (mode === 'ai_scene' && !presetId) return 'Choose a style.'
+  const customPrompt = clean(body.customPrompt, MAX_CUSTOM)
+  if (mode === 'ai_scene' && !presetId && !customPrompt) return 'Choose a look or write your own prompt.'
   const count = Math.min(MAX_VARIANTS, Math.max(1, Math.round(Number(body.count) || 2)))
-  return { productId, mode, presetId, sourcePath, count }
+  return { productId, mode, presetId, customPrompt, sourcePath, count }
 }
 
 /* ---------- providers ---------- */
@@ -245,8 +261,8 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
 
   let template = CLEAN_BACKGROUND_PROMPT
   let references: string[] = []
-  if (req2.mode === 'ai_scene') {
-    const preset = await d.getPreset(req2.presetId as string)
+  if (req2.mode === 'ai_scene' && req2.presetId) {
+    const preset = await d.getPreset(req2.presetId)
     if (!preset || !preset.is_active) return json(400, { error: 'That style is not available.' })
     template = preset.prompt_template
     references = (preset.reference_paths ?? []).slice(0, 2)
@@ -264,7 +280,10 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
     } catch { /* a missing reference only makes the style less exact */ }
   }
 
-  const prompt = req2.mode === 'ai_scene' ? buildPrompt(template, product) : template
+  let prompt: string
+  if (req2.mode === 'clean_background') prompt = withCustom(template, req2.customPrompt)
+  else if (req2.presetId) prompt = withCustom(buildPrompt(template, product), req2.customPrompt)
+  else prompt = IMAGE_ROLES + withCustom(CUSTOM_BASE_PROMPT, req2.customPrompt)
   const jobId = await d.createJob({ productId: product.id, mode: req2.mode, presetId: req2.presetId, sourcePath: req2.sourcePath, prompt, model, actorId: userId })
 
   // 4. Generate, store the drafts privately, log the result.

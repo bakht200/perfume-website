@@ -61,12 +61,12 @@ export async function uploadSourcePhoto(productId, dataUrl) {
 }
 
 // -> { jobId, outputs: [{ path }], usedThisMonth, monthlyCap }
-export async function generateImages({ productId, mode, presetId, sourcePath, count }) {
+export async function generateImages({ productId, mode, presetId, customPrompt = '', sourcePath, count }) {
   if (!useBackend) {
     await new Promise((r) => setTimeout(r, 400))
     return { jobId: crypto.randomUUID(), demo: true, outputs: Array.from({ length: count }, () => ({ path: sourcePath })), usedThisMonth: 0, monthlyCap: 200 }
   }
-  return invoke({ action: 'generate', productId, mode, presetId: mode === 'ai_scene' ? presetId : null, sourcePath, count })
+  return invoke({ action: 'generate', productId, mode, presetId: mode === 'ai_scene' ? presetId || null : null, customPrompt, sourcePath, count })
 }
 
 // Short-lived links so the admin can look at the private drafts.

@@ -347,7 +347,12 @@ Later (not in this plan): card payments, WhatsApp notifications, reviews, discou
 
 ## 9. Turning on the AI studio
 
-1. Supabase → Edge Functions → Secrets: add `AI_IMAGE_API_KEY` (OpenAI `sk-…` or Google AI Studio `AIza…`). Optional: `AI_PROVIDER`, `AI_IMAGE_MODEL`, `AI_MONTHLY_IMAGE_CAP` (default 200), `SITE_URL`.
-2. Deploy the function: add a `SUPABASE_ACCESS_TOKEN` GitHub secret (CI deploys it on every push to main), or run
-   `npx supabase functions deploy ai-product-image --project-ref <ref> --no-verify-jwt --use-api`.
-3. Run the service-role grants migration (`20261203000100_service_role_access.sql`); the function writes job logs with that role.
+1. Get a key. Creating one is free, but **image output is paid on both providers** (checked Dec 2026: Google lists no free tier for any Gemini image model).
+   - Google: https://aistudio.google.com/apikey (key starts `AIza`), then enable billing on that project. About US$0.03 per image with the default model `gemini-3.1-flash-lite-image`.
+   - OpenAI: https://platform.openai.com/api-keys (key starts `sk-`), prepaid credit. Default model `gpt-image-1` (override with `AI_IMAGE_MODEL`).
+2. Put it in `.env` (local, gitignored): `AI_IMAGE_API_KEY=...` plus `SUPABASE_ACCESS_TOKEN=...` (https://supabase.com/dashboard/account/tokens).
+   Never use a `VITE_` name: Vite publishes `VITE_` variables in the public website.
+3. Run `npm run ai:setup` (use `-- --dry-run` to check first). It sends the AI_* values to Supabase's server-side secrets and deploys the function.
+   The function must run on the server because the website is static; `.env` itself is never uploaded anywhere else.
+4. Run the service-role grants (`supabase/apply-to-live-project.sql`) once; the function writes job logs with that role.
+5. Optional: add `SUPABASE_ACCESS_TOKEN` as a GitHub secret so every push to main redeploys the function.

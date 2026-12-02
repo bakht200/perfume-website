@@ -100,4 +100,4 @@ jobs:
       - name: Deploy ai-product-image
         if: env.SUPABASE_ACCESS_TOKEN != ''
         # The function checks the caller's token and admin role itself, so gateway JWT verification is off.
-        run: npx supabase functions deploy ai-product-image --project-ref ndakawvloyfdqrudwohe --no-verify-jwt --use-api
+        run: npx supabase functions deploy ai-product-image --remote=ndakawvloyfdqrudwohe --no-verify-jwt --use-api

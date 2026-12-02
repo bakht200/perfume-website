@@ -5,13 +5,16 @@ import { useAsync } from '../lib/useAsync'
 import { AI_MODES, approveDraft, generateImages, getAiStatus, getDraftUrls, listStylePresets, uploadSourcePhoto } from '../services/aiService'
 
 // AI photo studio for one saved product: real bottle photo in, on-brand variants out. Nothing is published until approved.
+const OWN = ''
+
 export default function AiStudio({ product, onApproved }) {
   const fileRef = useRef(null)
   const status = useAsync(() => getAiStatus().catch((e) => ({ configured: false, error: e.message })), [])
   const presets = useAsync(() => listStylePresets().catch(() => []), [])
   const [photo, setPhoto] = useState('') // compressed data URL of the real bottle
   const [mode, setMode] = useState('ai_scene')
-  const [presetId, setPresetId] = useState('studio-cream')
+  const [presetId, setPresetId] = useState('studio-cream') // OWN = write my own prompt
+  const [customPrompt, setCustomPrompt] = useState('')
   const [count, setCount] = useState(2)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -42,7 +45,7 @@ export default function AiStudio({ product, onApproved }) {
     setChecked(false)
     try {
       const sourcePath = await uploadSourcePhoto(product.id, photo)
-      const res = await generateImages({ productId: product.id, mode, presetId, sourcePath, count })
+      const res = await generateImages({ productId: product.id, mode, presetId, customPrompt: customPrompt.trim(), sourcePath, count })
       const paths = res.outputs.map((o) => o.path)
       const urls = await getDraftUrls(paths)
       setResult({ jobId: res.jobId, demo: Boolean(res.demo), variants: paths.map((p, i) => ({ key: `${p}-${i}`, path: p, url: urls[p] })) })
@@ -71,7 +74,9 @@ export default function AiStudio({ product, onApproved }) {
 
   const currentMode = AI_MODES.find((m) => m.id === mode)
   const ready = status.data?.configured
-  const canGenerate = ready && photo && !busy && (left == null || left >= count)
+  const ownPromptOnly = mode === 'ai_scene' && presetId === OWN
+  const promptOk = !ownPromptOnly || customPrompt.trim().length >= 5
+  const canGenerate = ready && photo && promptOk && !busy && (left == null || left >= count)
 
   return (
     <div className="a-card form a-ai">
@@ -109,9 +114,21 @@ export default function AiStudio({ product, onApproved }) {
             <label className="field"><span>Look</span>
               <select value={presetId} onChange={(e) => setPresetId(e.target.value)}>
                 {(presets.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                <option value={OWN}>Write my own prompt…</option>
               </select>
             </label>
           )}
+          <label className="field">
+            <span>{ownPromptOnly ? 'Your prompt *' : 'Extra instructions (optional)'}</span>
+            <textarea
+              rows="3"
+              maxLength={400}
+              value={customPrompt}
+              onChange={(e) => setCustomPrompt(e.target.value)}
+              placeholder={ownPromptOnly ? 'e.g. on a dark velvet cushion with soft candle light' : 'e.g. warmer light, add a few rose petals'}
+            />
+            <small className="muted">{customPrompt.length}/400. The bottle itself is always kept exactly as in your photo.</small>
+          </label>
           <label className="field"><span>How many options</span>
             <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
               {[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}

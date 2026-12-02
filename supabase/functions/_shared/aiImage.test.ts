@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildPrompt, CLEAN_BACKGROUND_PROMPT, clean, detectProvider, handle, monthStart, parseGenerate, type Deps } from './aiImage'
+import { buildPrompt, CLEAN_BACKGROUND_PROMPT, CUSTOM_BASE_PROMPT, clean, detectProvider, handle, monthStart, parseGenerate, withCustom, type Deps } from './aiImage'
 
 const PNG = Uint8Array.from([137, 80, 78, 71, 1, 2, 3])
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes))
@@ -74,7 +74,8 @@ describe('helpers', () => {
     expect(parseGenerate({ ...generate, mode: 'weird' })).toMatch(/Unknown mode/)
     expect(parseGenerate({ ...generate, sourcePath: '8/photo.jpg' })).toMatch(/Upload a photo/)
     expect(parseGenerate({ ...generate, sourcePath: '7/../8/photo.jpg' })).toMatch(/Upload a photo/)
-    expect(parseGenerate({ ...generate, presetId: null })).toMatch(/Choose a style/)
+    expect(parseGenerate({ ...generate, presetId: null })).toMatch(/Choose a look or write your own prompt/)
+    expect(parseGenerate({ ...generate, presetId: null, customPrompt: 'on a marble table' })).toMatchObject({ presetId: null, customPrompt: 'on a marble table' })
     expect(parseGenerate({ ...generate, mode: 'clean_background', presetId: null })).toMatchObject({ mode: 'clean_background' })
     expect((parseGenerate({ ...generate, count: 99 }) as { count: number }).count).toBe(3)
     expect((parseGenerate({ ...generate, count: 0 }) as { count: number }).count).toBe(2)
@@ -165,7 +166,7 @@ describe('generate (Gemini)', () => {
     expect(res.status).toBe(200)
     const gem = calls.filter((c) => c.url.includes('generativelanguage'))
     expect(gem).toHaveLength(2)
-    expect(gem[0].url).toContain('gemini-2.5-flash-image')
+    expect(gem[0].url).toContain('gemini-3.1-flash-lite-image')
     expect((gem[0].init!.headers as Record<string, string>)['x-goog-api-key']).toBe('AIzaTest')
     const sent = JSON.parse(String(gem[0].init!.body))
     expect(sent.contents[0].parts).toHaveLength(3) // prompt + photo + reference
@@ -189,6 +190,51 @@ describe('generate (Gemini)', () => {
     const res = await handle(post(generate), deps)
     expect(res.status).toBe(502)
     expect((await res.json()).error).toContain('no image')
+  })
+})
+
+describe('custom prompts', () => {
+  it('appends the owner’s words and always ends with the keep-the-bottle rule', () => {
+    const p = withCustom('Base.', 'on a marble table with rose petals')
+    expect(p).toContain('Additional instructions from the store owner: on a marble table with rose petals.')
+    expect(p.endsWith('must stay identical to the real photo.')).toBe(true)
+    expect(withCustom('Base.', '   ')).toBe('Base.')
+  })
+  it('cleans and limits the owner’s text', () => {
+    expect(withCustom('B.', 'x'.repeat(2000)).length).toBeLessThan(700)
+    expect(withCustom('B.', 'nice {name} <b>')).not.toMatch(/[{}<>]/)
+  })
+  it('adds extra instructions to a ready-made look', async () => {
+    const { deps, calls } = setup()
+    expect((await handle(post({ ...generate, customPrompt: 'golden hour light' }), deps)).status).toBe(200)
+    const prompt = String((calls.find((c) => c.url.includes('openai.com'))!.init!.body as FormData).get('prompt'))
+    expect(prompt).toContain('Photo of Royal Oud')
+    expect(prompt).toContain('golden hour light')
+  })
+  it('works with only the owner’s prompt (no preset, no references)', async () => {
+    const { deps, calls, jobs } = setup()
+    const res = await handle(post({ ...generate, presetId: null, customPrompt: 'on a dark velvet cushion, candle light', count: 1 }), deps)
+    expect(res.status).toBe(200)
+    expect(calls.some((c) => c.url.includes('/images/products/'))).toBe(false)
+    const form = calls.find((c) => c.url.includes('openai.com'))!.init!.body as FormData
+    expect(form.getAll('image[]')).toHaveLength(1)
+    const prompt = String(form.get('prompt'))
+    expect(prompt).toContain(CUSTOM_BASE_PROMPT)
+    expect(prompt).toContain('dark velvet cushion')
+    expect(jobs).toHaveLength(1)
+  })
+  it('refuses an empty request with no look and no prompt', async () => {
+    const { deps, calls } = setup()
+    const res = await handle(post({ ...generate, presetId: null }), deps)
+    expect(res.status).toBe(400)
+    expect(calls).toHaveLength(0)
+  })
+  it('adds extra instructions to clean background too', async () => {
+    const { deps, calls } = setup()
+    await handle(post({ ...generate, mode: 'clean_background', presetId: null, customPrompt: 'slightly warmer tone', count: 1 }), deps)
+    const prompt = String((calls.find((c) => c.url.includes('openai.com'))!.init!.body as FormData).get('prompt'))
+    expect(prompt).toContain(CLEAN_BACKGROUND_PROMPT)
+    expect(prompt).toContain('slightly warmer tone')
   })
 })
 
